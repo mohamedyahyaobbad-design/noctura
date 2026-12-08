@@ -1,0 +1,37 @@
+name: Récupérer les images depuis Shopify
+
+# Télécharge une fois les images de la boutique Shopify dans le dossier images/
+# et les ajoute au dépôt, pour que le site ne dépende plus de Shopify.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Télécharger les images manquantes
+        run: |
+          mkdir -p images
+          CDN="https://cdn.shopify.com/s/files/1/1028/0861/7241/files"
+          get() { [ -s "images/$2" ] || curl -fsSL "$CDN/$1" -o "images/$2" || echo "échec : $1"; }
+          get "Gemini_Generated_Image_pd5yyjpd5yyjpd5y.jpg" hero.jpg
+          get "WhatsAppImage2026-10-28at22.47.50.jpg" patch-produit.jpg
+          get "Gemini_Generated_Image_o0bapjo0bapjo0ba.jpg" application.jpg
+          get "noctura-pack-discovery.png" pack-discovery.jpg
+          get "noctura-pack-essential.png" pack-essential.jpg
+          get "noctura-pack-premium-carre.png" pack-premium.jpg
+          get "noctura-logo-officiel.png" logo.png
+          get "noctura-favicon.png" favicon.png
+          ls -la images
+      - name: Enregistrer les images dans le dépôt
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add images
+          git diff --cached --quiet || (git commit -m "Ajout des images de la boutique" && git push)
